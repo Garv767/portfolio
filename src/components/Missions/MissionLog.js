@@ -100,7 +100,7 @@ function MissionLog() {
   useEffect(() => {
     const load = async () => {
       const { data, error } = await supabase
-        .from("mission_logs")
+        .from("portfolio_mission_logs")
         .select("*")
         .eq("is_visible", true)
         .order("priority", { ascending: true });

@@ -283,7 +283,7 @@ function AtsConfigTab() {
   const [saveMsg, setSaveMsg] = useState("");
 
   useEffect(() => {
-    supabase.from("ats_config").select("config_key, config_value, description")
+    supabase.from("portfolio_ats_config").select("config_key, config_value, description")
       .then(({ data }) => {
         if (data) {
           const m = {};
@@ -299,7 +299,7 @@ function AtsConfigTab() {
   const handleSave = async (key) => {
     try {
       const parsed = JSON.parse(configs[key].value);
-      await supabase.from("ats_config")
+      await supabase.from("portfolio_ats_config")
         .update({ config_value: parsed })
         .eq("config_key", key);
       setSaveMsg(`[OK] ${key} saved.`);
@@ -351,7 +351,7 @@ function MissionsTab() {
   const [form, setForm] = useState(blankMission);
 
   const load = async () => {
-    const { data } = await supabase.from("mission_logs").select("*").order("priority");
+    const { data } = await supabase.from("portfolio_mission_logs").select("*").order("priority");
     if (data) setMissions(data);
     setLoading(false);
   };
@@ -360,16 +360,16 @@ function MissionsTab() {
   const handleEdit = (m) => { setEditId(m.id); setForm({ ...m, highlights: m.highlights?.join("\n") || "" }); };
   const handleNew  = () => { setEditId("new"); setForm({ ...blankMission, highlights: "" }); };
   const handleDelete = async (id) => {
-    await supabase.from("mission_logs").delete().eq("id", id);
+    await supabase.from("portfolio_mission_logs").delete().eq("id", id);
     load();
   };
   const handleSave = async () => {
     const payload = { ...form, highlights: form.highlights.split("\n").filter(Boolean) };
     delete payload.id;
     if (editId === "new") {
-      await supabase.from("mission_logs").insert(payload);
+      await supabase.from("portfolio_mission_logs").insert(payload);
     } else {
-      await supabase.from("mission_logs").update(payload).eq("id", editId);
+      await supabase.from("portfolio_mission_logs").update(payload).eq("id", editId);
     }
     setSaveMsg("[OK] Saved."); setTimeout(() => setSaveMsg(""), 2000);
     setEditId(null); load();

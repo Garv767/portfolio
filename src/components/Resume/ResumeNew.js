@@ -26,7 +26,7 @@ function ResumeNew() {
 
   useEffect(() => {
     const loadConfig = async () => {
-      const { data } = await supabase.from("ats_config").select("config_key, config_value");
+      const { data } = await supabase.from("portfolio_ats_config").select("config_key, config_value");
       if (data) {
         const map = {};
         data.forEach(({ config_key, config_value }) => { map[config_key] = config_value; });
