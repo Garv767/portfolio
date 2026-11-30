@@ -389,23 +389,6 @@ export default function CustomVideoPlayer({ src, title, companyName }) {
             {title || "Candidate Video Introduction"}
           </span>
         </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <span
-            style={{
-              backgroundColor: "rgba(16, 185, 129, 0.15)",
-              border: "1px solid rgba(16, 185, 129, 0.3)",
-              color: "#34d399",
-              fontSize: "10px",
-              fontWeight: 600,
-              padding: "3px 8px",
-              borderRadius: "12px",
-              fontFamily: "monospace",
-            }}
-          >
-            STREAM ONLY • PROTECTED
-          </span>
-        </div>
       </div>
 
       {/* Bottom Controls Overlay Bar */}

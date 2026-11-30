@@ -15,7 +15,7 @@ export default function IntroVideoPage({ found, video, requestedSlug }) {
     return (
       <>
         <Head>
-          <title>{video.companyName} Intro | Garv Rahut</title>
+          <title>{video.displayTitle || `Video Introduction - ${video.companyName}`} | Garv Rahut</title>
           <meta
             name="description"
             content={`Private video introduction for ${video.companyName} by Garv Rahut.`}
@@ -29,50 +29,9 @@ export default function IntroVideoPage({ found, video, requestedSlug }) {
             {/* Header info */}
             <Row className="justify-content-center text-center" style={{ marginBottom: "28px" }}>
               <Col lg={10}>
-                <div style={{ marginBottom: "12px", display: "flex", justifyContent: "center", gap: "8px", flexWrap: "wrap" }}>
-                  <span
-                    style={{
-                      display: "inline-block",
-                      padding: "4px 14px",
-                      borderRadius: "50px",
-                      backgroundColor: "rgba(99, 102, 241, 0.15)",
-                      border: "1px solid rgba(129, 140, 248, 0.35)",
-                      color: "#c7d2fe",
-                      fontSize: "11px",
-                      fontFamily: "monospace",
-                      fontWeight: 600,
-                      letterSpacing: "1px",
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    {video.companyName}
-                  </span>
-                  <span
-                    style={{
-                      display: "inline-block",
-                      padding: "4px 14px",
-                      borderRadius: "50px",
-                      backgroundColor: "rgba(16, 185, 129, 0.12)",
-                      border: "1px solid rgba(16, 185, 129, 0.3)",
-                      color: "#34d399",
-                      fontSize: "11px",
-                      fontFamily: "monospace",
-                      fontWeight: 600,
-                      letterSpacing: "1px",
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    Candidate Intro Video
-                  </span>
-                </div>
-
-                <h1 className="project-heading" style={{ fontSize: "2.1rem", marginBottom: "10px" }}>
-                  {video.title}
+                <h1 className="project-heading" style={{ fontSize: "2.1rem", marginBottom: "8px" }}>
+                  {video.displayTitle || `Video Introduction - ${video.companyName}`}
                 </h1>
-                <p style={{ color: "#94a3b8", fontSize: "14px", maxWidth: "680px", margin: "0 auto" }}>
-                  Private screening video recorded specifically for the team at{" "}
-                  <strong style={{ color: "#c084f5" }}>{video.companyName}</strong>.
-                </p>
               </Col>
             </Row>
 
@@ -125,7 +84,9 @@ export default function IntroVideoPage({ found, video, requestedSlug }) {
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
                       <Button
                         variant="primary"
-                        href="/resume"
+                        href={video.pairedResumeUrl || "/resume"}
+                        target={video.pairedResumeUrl ? "_blank" : undefined}
+                        rel={video.pairedResumeUrl ? "noopener noreferrer" : undefined}
                         style={{
                           display: "inline-flex",
                           alignItems: "center",
@@ -297,13 +258,25 @@ export async function getServerSideProps(context) {
     };
   }
 
+  // Graceful alias: redirect workread-labs to workready-labs
+  if (slug.toLowerCase() === "workread-labs") {
+    return {
+      redirect: {
+        destination: "/intro/workready-labs",
+        permanent: false,
+      },
+    };
+  }
+
   try {
     const sql = neon(dbUrl);
     // STRICT EXACT MATCH ONLY — no fuzzy matching, no listings
     const rows = await sql`
-      SELECT id, slug, title, company_name, file_size
-      FROM public.intro_videos
-      WHERE LOWER(slug) = LOWER(${slug.trim()}) AND is_active = true
+      SELECT iv.id, iv.slug, iv.title, iv.company_name, iv.file_size, iv.paired_resume_id,
+             r.title as resume_title, r.target_company as resume_company
+      FROM public.intro_videos iv
+      LEFT JOIN public.resumes r ON r.id = iv.paired_resume_id
+      WHERE LOWER(iv.slug) = LOWER(${slug.trim()}) AND iv.is_active = true
       LIMIT 1;
     `;
 
@@ -318,6 +291,13 @@ export async function getServerSideProps(context) {
     }
 
     const video = rows[0];
+    const pairedResumeUrl = video.resume_title
+      ? `/resumes/${encodeURIComponent(video.resume_title)}.pdf`
+      : video.paired_resume_id
+      ? `/resumes/${encodeURIComponent(video.paired_resume_id)}.pdf`
+      : "/resume";
+
+    const displayTitle = `Video Introduction - ${video.company_name}`;
 
     return {
       props: {
@@ -326,8 +306,11 @@ export async function getServerSideProps(context) {
           id: video.id,
           slug: video.slug,
           title: video.title,
+          displayTitle,
           companyName: video.company_name,
           streamUrl: `/api/intros/stream?slug=${encodeURIComponent(video.slug)}`,
+          pairedResumeId: video.paired_resume_id || null,
+          pairedResumeUrl,
         },
       },
     };

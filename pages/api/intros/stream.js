@@ -38,7 +38,7 @@ export default async function handler(req, res) {
     const rows = await sql`
       SELECT id, slug, title, company_name, s3_key, mime_type, file_size
       FROM public.intro_videos
-      WHERE LOWER(slug) = LOWER(${slug.trim()}) AND is_active = true
+      WHERE (LOWER(slug) = LOWER(${slug.trim()}) OR (slug = 'workready-labs' AND LOWER(${slug.trim()}) = 'workread-labs')) AND is_active = true
       LIMIT 1;
     `;
 

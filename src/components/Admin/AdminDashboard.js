@@ -13,11 +13,13 @@ import {
   AiOutlineRight, 
   AiOutlineThunderbolt, 
   AiOutlineAppstore, 
-  AiOutlineGlobal
+  AiOutlineGlobal,
+  AiOutlineVideoCamera
 } from "react-icons/ai";
 import { useRouter } from "next/router";
 import ResumeStudio from "../ResumeBuilder/ResumeStudio";
 import ResumeDisplay from "./ResumeDisplay";
+import IntroVideoManager from "./IntroVideoManager";
 import { formatImageUrl } from "../../utils/imageUrl";
 
 const GITHUB_USERNAME = "garv767";
@@ -404,6 +406,21 @@ function AdminDashboard() {
         >
           <AiOutlineThunderbolt className="me-1" /> AI Resume Studio
         </Button>
+
+        <Button
+          size="sm"
+          variant={activeTab === "video_intros" ? "primary" : "outline-secondary"}
+          onClick={() => setActiveTab("video_intros")}
+          style={{
+            fontWeight: "600",
+            fontSize: "0.85rem",
+            background: activeTab === "video_intros" ? "#623686" : "transparent",
+            borderColor: activeTab === "video_intros" ? "#623686" : "rgba(255,255,255,0.2)",
+            color: "#fff",
+          }}
+        >
+          <AiOutlineVideoCamera className="me-1" /> Video Intros
+        </Button>
       </div>
 
       <Button
@@ -459,6 +476,22 @@ function AdminDashboard() {
               setActiveTab("resume_studio");
             }}
           />
+        </Container>
+      </div>
+    );
+  }
+
+  if (activeTab === "video_intros") {
+    return (
+      <div style={{
+        paddingTop: "68px",
+        minHeight: "100vh",
+        background: "#0d0617",
+      }}>
+        <Particle />
+        {renderTabBar()}
+        <Container style={{ paddingTop: "24px", paddingBottom: "60px" }}>
+          <IntroVideoManager />
         </Container>
       </div>
     );
