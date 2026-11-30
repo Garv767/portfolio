@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Button, Form, Badge, Spinner, Dropdown, ButtonGroup } from "react-bootstrap";
+import { Button, Form, Badge, Spinner, Dropdown, ButtonGroup, Modal } from "react-bootstrap";
 import { 
   AiOutlineThunderbolt, 
   AiOutlineSave, 
   AiOutlineCheck, 
-  AiOutlineArrowLeft
+  AiOutlineArrowLeft,
+  AiOutlineTag,
+  AiOutlineEdit
 } from "react-icons/ai";
 import axios from "axios";
 
@@ -26,6 +28,11 @@ function ResumeStudio({ onBackToDashboard, initialResumeId }) {
   const [targetRole, setTargetRole] = useState("");
   const [currentResumeId, setCurrentResumeId] = useState(null);
   const [saveAsName, setSaveAsName] = useState("");
+
+  // Metadata edit modal
+  const [showMetaModal, setShowMetaModal] = useState(false);
+  const [tempCompany, setTempCompany] = useState("");
+  const [tempRole, setTempRole] = useState("");
 
   // Resizable panel dimensions
   const [filePanelWidth, setFilePanelWidth] = useState(() => {
@@ -371,17 +378,72 @@ function ResumeStudio({ onBackToDashboard, initialResumeId }) {
             />
           </div>
 
-          {(targetCompany || targetRole) && !isMarkdown && (
-            <div style={{ display: "flex", gap: "6px" }}>
-              {targetCompany && (
-                <Badge bg="info" style={{ fontSize: "0.75rem", background: "rgba(13, 202, 240, 0.2)", border: "1px solid #0dcaf0" }}>
-                  {targetCompany}
-                </Badge>
-              )}
-              {targetRole && (
-                <Badge bg="secondary" style={{ fontSize: "0.75rem", background: "rgba(108, 117, 125, 0.3)" }}>
-                  {targetRole}
-                </Badge>
+          {!isMarkdown && (
+            <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+              {targetCompany || targetRole ? (
+                <>
+                  {targetCompany && (
+                    <Badge
+                      bg="info"
+                      onClick={() => {
+                        setTempCompany(targetCompany);
+                        setTempRole(targetRole);
+                        setShowMetaModal(true);
+                      }}
+                      style={{ cursor: "pointer", fontSize: "0.75rem", background: "rgba(13, 202, 240, 0.2)", border: "1px solid #0dcaf0" }}
+                      title="Click to edit Company & Role"
+                    >
+                      🏢 {targetCompany}
+                    </Badge>
+                  )}
+                  {targetRole && (
+                    <Badge
+                      bg="secondary"
+                      onClick={() => {
+                        setTempCompany(targetCompany);
+                        setTempRole(targetRole);
+                        setShowMetaModal(true);
+                      }}
+                      style={{ cursor: "pointer", fontSize: "0.75rem", background: "rgba(108, 117, 125, 0.3)" }}
+                      title="Click to edit Company & Role"
+                    >
+                      💼 {targetRole}
+                    </Badge>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="link"
+                    onClick={() => {
+                      setTempCompany(targetCompany);
+                      setTempRole(targetRole);
+                      setShowMetaModal(true);
+                    }}
+                    style={{ color: "#c084f5", padding: "0 4px", fontSize: "0.8rem", textDecoration: "none" }}
+                    title="Edit Target Company & Role"
+                  >
+                    <AiOutlineEdit />
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="outline-info"
+                  onClick={() => {
+                    setTempCompany(targetCompany);
+                    setTempRole(targetRole);
+                    setShowMetaModal(true);
+                  }}
+                  style={{
+                    fontSize: "0.75rem",
+                    padding: "2px 8px",
+                    borderColor: "rgba(13,202,240,0.4)",
+                    color: "#6ec6ff",
+                    fontWeight: "500",
+                  }}
+                  title="Assign Target Company & Role to this resume"
+                >
+                  <AiOutlineTag className="me-1" /> + Assign Company & Role
+                </Button>
               )}
             </div>
           )}
@@ -699,6 +761,75 @@ function ResumeStudio({ onBackToDashboard, initialResumeId }) {
         currentLatexTemplate={latexCode}
         templateKey={activeFile.replace("template:", "")}
       />
+
+      {/* ASSIGN / EDIT COMPANY & ROLE MODAL */}
+      <Modal
+        show={showMetaModal}
+        onHide={() => setShowMetaModal(false)}
+        centered
+        contentClassName="bg-dark text-white"
+        style={{ border: "1px solid rgba(192,132,245,0.3)" }}
+      >
+        <Modal.Header closeButton closeVariant="white" style={{ borderBottom: "1px solid rgba(255,255,255,0.1)" }}>
+          <Modal.Title style={{ fontSize: "1.1rem", color: "#c084f5", fontWeight: 700 }}>
+            <AiOutlineTag className="me-2" /> Assign Target Company & Job Role
+          </Modal.Title>
+        </Modal.Header>
+        <Form
+          onSubmit={(e) => {
+            e.preventDefault();
+            setTargetCompany(tempCompany.trim());
+            setTargetRole(tempRole.trim());
+            setShowMetaModal(false);
+          }}
+        >
+          <Modal.Body style={{ padding: "20px" }}>
+            <Form.Group className="mb-3">
+              <Form.Label style={{ fontSize: "0.85rem", fontWeight: 600, color: "rgba(255,255,255,0.8)" }}>
+                Target Company
+              </Form.Label>
+              <Form.Control
+                type="text"
+                value={tempCompany}
+                onChange={(e) => setTempCompany(e.target.value)}
+                placeholder="e.g. WorkReady Labs, Google, Amazon"
+                style={{ background: "rgba(255,255,255,0.06)", borderColor: "rgba(255,255,255,0.15)", color: "#fff" }}
+              />
+              <Form.Text style={{ color: "rgba(255,255,255,0.5)", fontSize: "0.75rem" }}>
+                Assigning a company enables recruiter matching and Video Intro pairing!
+              </Form.Text>
+            </Form.Group>
+
+            <Form.Group className="mb-3">
+              <Form.Label style={{ fontSize: "0.85rem", fontWeight: 600, color: "rgba(255,255,255,0.8)" }}>
+                Target Job Role
+              </Form.Label>
+              <Form.Control
+                type="text"
+                value={tempRole}
+                onChange={(e) => setTempRole(e.target.value)}
+                placeholder="e.g. Software Engineering Intern (AI Platform & Systems)"
+                style={{ background: "rgba(255,255,255,0.06)", borderColor: "rgba(255,255,255,0.15)", color: "#fff" }}
+              />
+            </Form.Group>
+          </Modal.Body>
+          <Modal.Footer style={{ borderTop: "1px solid rgba(255,255,255,0.1)" }}>
+            <Button variant="secondary" onClick={() => setShowMetaModal(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              style={{
+                background: "linear-gradient(135deg, #8a2be2 0%, #4a00e0 100%)",
+                border: "none",
+                fontWeight: 600,
+              }}
+            >
+              Apply Details
+            </Button>
+          </Modal.Footer>
+        </Form>
+      </Modal>
     </div>
   );
 }

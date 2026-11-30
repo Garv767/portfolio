@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from "react";
-import { Container, Row, Col, Card, Button, Badge, Spinner, Alert, Modal } from "react-bootstrap";
+import { Container, Row, Col, Card, Button, Badge, Spinner, Alert, Modal, Form } from "react-bootstrap";
 import { 
   AiOutlineCheckCircle, 
   AiOutlineEdit, 
   AiOutlineEye, 
   AiOutlineDelete, 
-  AiOutlineFileText
+  AiOutlineFileText,
+  AiOutlineTag,
+  AiOutlineBank,
+  AiOutlineIdcard
 } from "react-icons/ai";
 import axios from "axios";
 
@@ -19,6 +22,14 @@ function ResumeDisplay({ onOpenStudioWithResume, onSwitchToStudio }) {
   const [previewPdfUrl, setPreviewPdfUrl] = useState(null);
   const [previewTitle, setPreviewTitle] = useState("");
   const [showPreviewModal, setShowPreviewModal] = useState(false);
+
+  // Metadata edit modal state
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editingResume, setEditingResume] = useState(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editCompany, setEditCompany] = useState("");
+  const [editRole, setEditRole] = useState("");
+  const [savingMeta, setSavingMeta] = useState(false);
 
   useEffect(() => {
     fetchResumes();
@@ -71,6 +82,36 @@ function ResumeDisplay({ onOpenStudioWithResume, onSwitchToStudio }) {
     // If it's the published resume, preview through the compiled endpoint or fetch .tex and compile
     setPreviewPdfUrl(`/api/resumes/published-pdf?t=${Date.now()}`);
     setShowPreviewModal(true);
+  };
+
+  const handleOpenEditMeta = (resume) => {
+    setEditingResume(resume);
+    setEditTitle(resume.title || "");
+    setEditCompany(resume.target_company || "");
+    setEditRole(resume.target_role || "");
+    setShowEditModal(true);
+  };
+
+  const handleSaveMeta = async (e) => {
+    e.preventDefault();
+    if (!editingResume) return;
+    try {
+      setSavingMeta(true);
+      const res = await axios.put(`${API_BASE}/resumes/${editingResume.id}`, {
+        title: editTitle.trim(),
+        target_company: editCompany.trim(),
+        target_role: editRole.trim(),
+      });
+      // Optimistically update local resumes array
+      setResumes((prev) =>
+        prev.map((r) => (r.id === editingResume.id ? { ...r, ...res.data } : r))
+      );
+      setShowEditModal(false);
+    } catch (err) {
+      alert("Failed to update resume details: " + (err.response?.data?.error || err.message));
+    } finally {
+      setSavingMeta(false);
+    }
   };
 
   return (
@@ -190,19 +231,72 @@ function ResumeDisplay({ onOpenStudioWithResume, onSwitchToStudio }) {
                       )}
                     </div>
 
-                    <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "12px" }}>
-                      {resume.target_company && (
-                        <Badge bg="info" style={{ fontSize: "0.72rem", background: "rgba(13,202,240,0.2)", border: "1px solid #0dcaf0" }}>
-                          {resume.target_company}
+                    <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "12px", alignItems: "center" }}>
+                      {resume.target_company ? (
+                        <Badge
+                          bg="info"
+                          onClick={() => handleOpenEditMeta(resume)}
+                          style={{
+                            cursor: "pointer",
+                            fontSize: "0.75rem",
+                            background: "rgba(13,202,240,0.2)",
+                            border: "1px solid #0dcaf0",
+                            padding: "4px 8px",
+                          }}
+                          title="Click to edit company"
+                        >
+                          🏢 {resume.target_company}
+                        </Badge>
+                      ) : (
+                        <Badge
+                          onClick={() => handleOpenEditMeta(resume)}
+                          style={{
+                            cursor: "pointer",
+                            fontSize: "0.72rem",
+                            background: "rgba(255,255,255,0.06)",
+                            border: "1px dashed rgba(13,202,240,0.5)",
+                            color: "#6ec6ff",
+                            padding: "4px 8px",
+                          }}
+                          title="Click to assign target company"
+                        >
+                          + Assign Company
                         </Badge>
                       )}
-                      {resume.target_role && (
-                        <Badge bg="secondary" style={{ fontSize: "0.72rem", background: "rgba(255,255,255,0.1)" }}>
-                          {resume.target_role}
+
+                      {resume.target_role ? (
+                        <Badge
+                          bg="secondary"
+                          onClick={() => handleOpenEditMeta(resume)}
+                          style={{
+                            cursor: "pointer",
+                            fontSize: "0.75rem",
+                            background: "rgba(255,255,255,0.12)",
+                            padding: "4px 8px",
+                          }}
+                          title="Click to edit role"
+                        >
+                          💼 {resume.target_role}
+                        </Badge>
+                      ) : (
+                        <Badge
+                          onClick={() => handleOpenEditMeta(resume)}
+                          style={{
+                            cursor: "pointer",
+                            fontSize: "0.72rem",
+                            background: "rgba(255,255,255,0.06)",
+                            border: "1px dashed rgba(255,255,255,0.3)",
+                            color: "rgba(255,255,255,0.6)",
+                            padding: "4px 8px",
+                          }}
+                          title="Click to assign job role"
+                        >
+                          + Assign Role
                         </Badge>
                       )}
+
                       {resume.template_name && (
-                        <Badge bg="dark" style={{ fontSize: "0.72rem", border: "1px solid rgba(192,132,245,0.4)", color: "#c084f5" }}>
+                        <Badge bg="dark" style={{ fontSize: "0.72rem", border: "1px solid rgba(192,132,245,0.4)", color: "#c084f5", padding: "4px 8px" }}>
                           {resume.template_name}
                         </Badge>
                       )}
@@ -213,6 +307,16 @@ function ResumeDisplay({ onOpenStudioWithResume, onSwitchToStudio }) {
                     </div>
 
                     <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                      <Button
+                        variant="outline-info"
+                        size="sm"
+                        onClick={() => handleOpenEditMeta(resume)}
+                        style={{ fontSize: "0.8rem", borderColor: "rgba(13,202,240,0.5)", color: "#0dcaf0", fontWeight: "600" }}
+                        title="Assign or edit target company and role"
+                      >
+                        <AiOutlineTag className="me-1" /> Assign / Edit Role
+                      </Button>
+
                       {isPub ? (
                         <Button
                           variant="success"
@@ -248,7 +352,7 @@ function ResumeDisplay({ onOpenStudioWithResume, onSwitchToStudio }) {
                           style={{ fontSize: "0.8rem", borderColor: "rgba(192,132,245,0.5)", color: "#c084f5" }}
                           title="Open in AI Resume Studio to edit"
                         >
-                          <AiOutlineEdit /> Edit
+                          <AiOutlineEdit /> Edit LaTeX
                         </Button>
                       )}
 
@@ -295,6 +399,102 @@ function ResumeDisplay({ onOpenStudioWithResume, onSwitchToStudio }) {
             />
           )}
         </Modal.Body>
+      </Modal>
+
+      {/* Assign / Edit Company & Role Metadata Modal */}
+      <Modal
+        show={showEditModal}
+        onHide={() => !savingMeta && setShowEditModal(false)}
+        centered
+        contentClassName="bg-dark text-white"
+        style={{ border: "1px solid rgba(192,132,245,0.3)" }}
+      >
+        <Modal.Header closeButton closeVariant="white" style={{ borderBottom: "1px solid rgba(255,255,255,0.1)" }}>
+          <Modal.Title style={{ fontSize: "1.1rem", color: "#c084f5", fontWeight: 700 }}>
+            <AiOutlineTag className="me-2" /> Assign Company & Job Role
+          </Modal.Title>
+        </Modal.Header>
+
+        <Form onSubmit={handleSaveMeta}>
+          <Modal.Body style={{ padding: "24px" }}>
+            <Form.Group className="mb-3">
+              <Form.Label style={{ fontSize: "0.85rem", fontWeight: 600, color: "rgba(255,255,255,0.8)" }}>
+                Resume Title *
+              </Form.Label>
+              <Form.Control
+                type="text"
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                placeholder="e.g. Garv_Rahut_Resume_WorkReady_Labs"
+                required
+                style={{ background: "rgba(255,255,255,0.06)", borderColor: "rgba(255,255,255,0.15)", color: "#fff" }}
+              />
+              <Form.Text style={{ color: "rgba(255,255,255,0.5)", fontSize: "0.75rem" }}>
+                Accessible at: /resumes/{editTitle || "title"}.pdf
+              </Form.Text>
+            </Form.Group>
+
+            <Form.Group className="mb-3">
+              <Form.Label style={{ fontSize: "0.85rem", fontWeight: 600, color: "rgba(255,255,255,0.8)" }}>
+                Target Company
+              </Form.Label>
+              <Form.Control
+                type="text"
+                value={editCompany}
+                onChange={(e) => setEditCompany(e.target.value)}
+                placeholder="e.g. WorkReady Labs, Google, Amazon"
+                style={{ background: "rgba(255,255,255,0.06)", borderColor: "rgba(255,255,255,0.15)", color: "#fff" }}
+              />
+              <Form.Text style={{ color: "rgba(255,255,255,0.5)", fontSize: "0.75rem" }}>
+                Enables instant company URL matching (e.g. /resumes/{editCompany ? editCompany.toLowerCase().replace(/[^a-z0-9]+/g, "-") : "company"}).
+              </Form.Text>
+            </Form.Group>
+
+            <Form.Group className="mb-3">
+              <Form.Label style={{ fontSize: "0.85rem", fontWeight: 600, color: "rgba(255,255,255,0.8)" }}>
+                Target Job Role
+              </Form.Label>
+              <Form.Control
+                type="text"
+                value={editRole}
+                onChange={(e) => setEditRole(e.target.value)}
+                placeholder="e.g. Software Engineering Intern (AI Platform & Systems)"
+                style={{ background: "rgba(255,255,255,0.06)", borderColor: "rgba(255,255,255,0.15)", color: "#fff" }}
+              />
+            </Form.Group>
+
+            <div
+              style={{
+                background: "rgba(99, 102, 241, 0.1)",
+                border: "1px solid rgba(129, 140, 248, 0.25)",
+                borderRadius: "8px",
+                padding: "10px 14px",
+                fontSize: "0.8rem",
+                color: "#c7d2fe",
+              }}
+            >
+              💡 <strong>Pro-Tip:</strong> Assigning a company lets you pair this resume directly in <strong>Video Intros</strong>, and makes it available at custom dynamic recruiter URLs!
+            </div>
+          </Modal.Body>
+
+          <Modal.Footer style={{ borderTop: "1px solid rgba(255,255,255,0.1)" }}>
+            <Button variant="secondary" onClick={() => setShowEditModal(false)} disabled={savingMeta}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={savingMeta}
+              style={{
+                background: "linear-gradient(135deg, #8a2be2 0%, #4a00e0 100%)",
+                border: "none",
+                fontWeight: 600,
+                minWidth: "120px",
+              }}
+            >
+              {savingMeta ? <Spinner size="sm" animation="border" /> : "Save Details"}
+            </Button>
+          </Modal.Footer>
+        </Form>
       </Modal>
     </Container>
   );
