@@ -14,8 +14,10 @@ const s3 = new S3Client({
 const BUCKET = process.env.NEON_S3_BUCKET_NAME || "resume-storage";
 const dbUrl = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL;
 
-// Max chunk size per streaming request: 2 MB
-const MAX_CHUNK_SIZE = 2 * 1024 * 1024;
+// Initial preload chunk size: 8 MB (~8.5 seconds of 1080p stream for instant buffering runway)
+const INITIAL_PRELOAD_CHUNK_SIZE = 8 * 1024 * 1024;
+// Subsequent chunk size: 5 MB (~5.3 seconds of stream per range request)
+const DEFAULT_CHUNK_SIZE = 5 * 1024 * 1024;
 
 export const config = {
   api: {
@@ -66,7 +68,8 @@ export default async function handler(req, res) {
     // Handle Range request
     const rangeHeader = req.headers.range;
     let start = 0;
-    let end = Math.min(MAX_CHUNK_SIZE - 1, totalSize - 1);
+    let effectiveChunkSize = INITIAL_PRELOAD_CHUNK_SIZE;
+    let end = Math.min(effectiveChunkSize - 1, totalSize - 1);
 
     if (rangeHeader) {
       const parts = rangeHeader.replace(/bytes=/, "").split("-");
@@ -74,14 +77,15 @@ export default async function handler(req, res) {
       if (!isNaN(parsedStart)) {
         start = parsedStart;
       }
+      effectiveChunkSize = start === 0 ? INITIAL_PRELOAD_CHUNK_SIZE : DEFAULT_CHUNK_SIZE;
       if (parts[1]) {
         const parsedEnd = parseInt(parts[1], 10);
         if (!isNaN(parsedEnd)) {
-          // Cap chunk size to MAX_CHUNK_SIZE
-          end = Math.min(parsedEnd, start + MAX_CHUNK_SIZE - 1, totalSize - 1);
+          // Cap chunk size to effectiveChunkSize
+          end = Math.min(parsedEnd, start + effectiveChunkSize - 1, totalSize - 1);
         }
       } else {
-        end = Math.min(start + MAX_CHUNK_SIZE - 1, totalSize - 1);
+        end = Math.min(start + effectiveChunkSize - 1, totalSize - 1);
       }
     }
 
@@ -108,7 +112,7 @@ export default async function handler(req, res) {
       "Content-Length": contentLength,
       "Content-Type": mimeType,
       "Content-Disposition": "inline",
-      "Cache-Control": "public, max-age=3600, s-maxage=86400",
+      "Cache-Control": "public, max-age=31536000, immutable",
     });
 
     s3Res.Body.pipe(res);

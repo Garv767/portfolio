@@ -13,12 +13,30 @@ import {
 import { BsSpeedometer2 } from "react-icons/bs";
 
 const SPEED_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+const MIN_PLAY_BUFFER_SECS = 5.0; // Preload at least 5 seconds of stream ahead before starting playback
+const MIN_STALL_BUFFER_SECS = 3.5; // Preload at least 3.5 seconds of stream ahead if stalled
 
 function formatTime(seconds) {
   if (isNaN(seconds) || seconds < 0) return "00:00";
   const mins = Math.floor(seconds / 60);
   const secs = Math.floor(seconds % 60);
   return `${mins < 10 ? "0" : ""}${mins}:${secs < 10 ? "0" : ""}${secs}`;
+}
+
+function getBufferAhead(video, atTime = null) {
+  if (!video || !video.buffered || video.buffered.length === 0) return 0;
+  const current = atTime !== null ? atTime : video.currentTime;
+  for (let i = 0; i < video.buffered.length; i++) {
+    const start = video.buffered.start(i);
+    const end = video.buffered.end(i);
+    if (current >= start - 0.25 && current <= end) {
+      return Math.max(0, end - current);
+    }
+  }
+  if (video.buffered.length > 0 && current < video.buffered.start(0) && (video.buffered.start(0) - current < 0.5)) {
+    return Math.max(0, video.buffered.end(0) - current);
+  }
+  return 0;
 }
 
 export default function CustomVideoPlayer({ src, title, companyName }) {
@@ -36,11 +54,22 @@ export default function CustomVideoPlayer({ src, title, companyName }) {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showControls, setShowControls] = useState(true);
   const [isBuffering, setIsBuffering] = useState(false);
+  const [isPreloading, setIsPreloading] = useState(false);
+  const [preloadPercent, setPreloadPercent] = useState(0);
   const [showSpeedMenu, setShowSpeedMenu] = useState(false);
   const [hoverTime, setHoverTime] = useState(null);
   const [hoverPosition, setHoverPosition] = useState(0);
 
+  const isWaitingForBufferRef = useRef(false);
+  const targetBufferSecsRef = useRef(MIN_PLAY_BUFFER_SECS);
   const hideTimeoutRef = useRef(null);
+
+  // Background preload initiation on mount
+  useEffect(() => {
+    if (videoRef.current) {
+      videoRef.current.load();
+    }
+  }, [src]);
 
   // Auto-hide controls during playback
   const resetHideTimer = useCallback(() => {
@@ -61,6 +90,41 @@ export default function CustomVideoPlayer({ src, title, companyName }) {
     };
   }, [isPlaying, resetHideTimer]);
 
+  // Buffer monitor: checks if preloaded buffer meets threshold then plays
+  const checkAndResumeIfBuffered = useCallback(() => {
+    if (!isWaitingForBufferRef.current || !videoRef.current) return;
+    const video = videoRef.current;
+    const current = video.currentTime;
+    const remaining = (video.duration || 0) - current;
+    const target = Math.min(targetBufferSecsRef.current, Math.max(remaining, 0.5));
+    const ahead = getBufferAhead(video, current);
+
+    const percent = target > 0 ? Math.min(Math.round((ahead / target) * 100), 100) : 100;
+    setPreloadPercent(percent);
+
+    if (ahead >= target || video.readyState === 4) {
+      isWaitingForBufferRef.current = false;
+      setIsBuffering(false);
+      setIsPreloading(false);
+      video.play().then(() => {
+        setIsPlaying(true);
+      }).catch(() => {});
+    }
+  }, []);
+
+  // Polling interval while waiting for preloaded buffer
+  useEffect(() => {
+    let interval = null;
+    if (isBuffering && isWaitingForBufferRef.current) {
+      interval = setInterval(() => {
+        checkAndResumeIfBuffered();
+      }, 150);
+    }
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [isBuffering, checkAndResumeIfBuffered]);
+
   // Video event handlers
   const handleLoadedMetadata = () => {
     if (videoRef.current) {
@@ -71,8 +135,6 @@ export default function CustomVideoPlayer({ src, title, companyName }) {
   const handleTimeUpdate = () => {
     if (videoRef.current) {
       setCurrentTime(videoRef.current.currentTime);
-
-      // Update buffered end
       const buffered = videoRef.current.buffered;
       if (buffered.length > 0) {
         setBufferedEnd(buffered.end(buffered.length - 1));
@@ -80,13 +142,58 @@ export default function CustomVideoPlayer({ src, title, companyName }) {
     }
   };
 
+  const handleProgress = () => {
+    if (!videoRef.current) return;
+    const buffered = videoRef.current.buffered;
+    if (buffered.length > 0) {
+      setBufferedEnd(buffered.end(buffered.length - 1));
+    }
+    checkAndResumeIfBuffered();
+  };
+
+  const handleWaiting = () => {
+    setIsBuffering(true);
+    isWaitingForBufferRef.current = true;
+    targetBufferSecsRef.current = MIN_STALL_BUFFER_SECS;
+    setIsPreloading(true);
+    checkAndResumeIfBuffered();
+  };
+
   const togglePlay = () => {
     if (!videoRef.current) return;
-    if (videoRef.current.paused || videoRef.current.ended) {
-      videoRef.current.play();
-      setIsPlaying(true);
+    const video = videoRef.current;
+
+    if (video.paused || video.ended) {
+      const ahead = getBufferAhead(video);
+      const remaining = (video.duration || 0) - video.currentTime;
+      const target = Math.min(MIN_PLAY_BUFFER_SECS, Math.max(remaining, 0.5));
+
+      if (ahead >= target || video.readyState === 4) {
+        // Adequate buffer already in place: play immediately
+        isWaitingForBufferRef.current = false;
+        setIsBuffering(false);
+        setIsPreloading(false);
+        video.play();
+        setIsPlaying(true);
+      } else {
+        // Preload first then play!
+        isWaitingForBufferRef.current = true;
+        targetBufferSecsRef.current = target;
+        setIsBuffering(true);
+        setIsPreloading(true);
+        const percent = target > 0 ? Math.min(Math.round((ahead / target) * 100), 99) : 0;
+        setPreloadPercent(percent);
+
+        // Nudge browser pipeline to begin streaming bytes
+        video.play().then(() => {
+          video.pause();
+        }).catch(() => {});
+      }
     } else {
-      videoRef.current.pause();
+      isWaitingForBufferRef.current = false;
+      setIsBuffering(false);
+      setIsPreloading(false);
+      video.pause();
       setIsPlaying(false);
     }
     resetHideTimer();
@@ -97,6 +204,15 @@ export default function CustomVideoPlayer({ src, title, companyName }) {
     const newTime = Math.min(Math.max(videoRef.current.currentTime + seconds, 0), duration);
     videoRef.current.currentTime = newTime;
     setCurrentTime(newTime);
+
+    const ahead = getBufferAhead(videoRef.current, newTime);
+    if (isPlaying && ahead < 2.5) {
+      isWaitingForBufferRef.current = true;
+      targetBufferSecsRef.current = 3.0;
+      setIsBuffering(true);
+      setIsPreloading(true);
+      setPreloadPercent(Math.min(Math.round((ahead / 3.0) * 100), 99));
+    }
     resetHideTimer();
   };
 
@@ -107,6 +223,15 @@ export default function CustomVideoPlayer({ src, title, companyName }) {
     const newTime = pos * duration;
     videoRef.current.currentTime = newTime;
     setCurrentTime(newTime);
+
+    const ahead = getBufferAhead(videoRef.current, newTime);
+    if (isPlaying && ahead < 2.5) {
+      isWaitingForBufferRef.current = true;
+      targetBufferSecsRef.current = 3.0;
+      setIsBuffering(true);
+      setIsPreloading(true);
+      setPreloadPercent(Math.min(Math.round((ahead / 3.0) * 100), 99));
+    }
     resetHideTimer();
   };
 
@@ -248,12 +373,12 @@ export default function CustomVideoPlayer({ src, title, companyName }) {
         userSelect: "none",
       }}
     >
-      {/* Video Element (disables native download & right-click menu) */}
+      {/* Video Element (disables native download & right-click menu, auto-preloads stream) */}
       <video
         ref={videoRef}
         src={src}
         playsInline
-        preload="metadata"
+        preload="auto"
         controlsList="nodownload noplaybackrate nofullscreen"
         disablePictureInPicture
         onContextMenu={(e) => e.preventDefault()}
@@ -261,12 +386,21 @@ export default function CustomVideoPlayer({ src, title, companyName }) {
         onDoubleClick={toggleFullscreen}
         onLoadedMetadata={handleLoadedMetadata}
         onTimeUpdate={handleTimeUpdate}
-        onWaiting={() => setIsBuffering(true)}
+        onProgress={handleProgress}
+        onWaiting={handleWaiting}
+        onCanPlayThrough={() => {
+          if (isWaitingForBufferRef.current) checkAndResumeIfBuffered();
+        }}
         onPlaying={() => {
           setIsBuffering(false);
+          setIsPreloading(false);
           setIsPlaying(true);
         }}
-        onPause={() => setIsPlaying(false)}
+        onPause={() => {
+          if (!isWaitingForBufferRef.current) {
+            setIsPlaying(false);
+          }
+        }}
         style={{
           width: "100%",
           display: "block",
@@ -276,7 +410,7 @@ export default function CustomVideoPlayer({ src, title, companyName }) {
         }}
       />
 
-      {/* Buffering Spinner */}
+      {/* Preload & Buffering Overlay */}
       {isBuffering && (
         <div
           style={{
@@ -286,24 +420,54 @@ export default function CustomVideoPlayer({ src, title, companyName }) {
             flexDirection: "column",
             alignItems: "center",
             justifyContent: "center",
-            backgroundColor: "rgba(0, 0, 0, 0.45)",
-            backdropFilter: "blur(4px)",
+            backgroundColor: "rgba(0, 0, 0, 0.65)",
+            backdropFilter: "blur(6px)",
             pointerEvents: "none",
-            zIndex: 15,
+            zIndex: 25,
           }}
         >
           <div
             style={{
-              width: "48px",
-              height: "48px",
-              border: "3px solid rgba(192, 132, 245, 0.3)",
+              width: "52px",
+              height: "52px",
+              border: "3px solid rgba(192, 132, 245, 0.2)",
               borderTopColor: "#c084f5",
               borderRadius: "50%",
               animation: "spin 0.8s linear infinite",
+              boxShadow: "0 0 25px rgba(192, 132, 245, 0.4)",
+              marginBottom: "14px",
             }}
           />
-          <span style={{ color: "#e2e8f0", fontSize: "12px", marginTop: "12px", fontFamily: "monospace" }}>
-            Buffering stream...
+
+          <span style={{ color: "#ffffff", fontSize: "13px", fontWeight: 600, fontFamily: "monospace", letterSpacing: "0.5px" }}>
+            {isPreloading ? `Preloading stream... (${preloadPercent}%)` : "Buffering stream..."}
+          </span>
+
+          {/* Mini Preload Progress Bar */}
+          <div
+            style={{
+              width: "180px",
+              height: "4px",
+              backgroundColor: "rgba(255, 255, 255, 0.15)",
+              borderRadius: "2px",
+              marginTop: "10px",
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                width: `${Math.max(preloadPercent, 6)}%`,
+                height: "100%",
+                background: "linear-gradient(90deg, #8a2be2, #c084f5)",
+                borderRadius: "2px",
+                transition: "width 0.15s ease",
+                boxShadow: "0 0 8px rgba(192, 132, 245, 0.6)",
+              }}
+            />
+          </div>
+
+          <span style={{ color: "rgba(255, 255, 255, 0.5)", fontSize: "11px", marginTop: "8px" }}>
+            Buffering ahead for smooth uninterrupted playback
           </span>
         </div>
       )}
@@ -696,6 +860,13 @@ export default function CustomVideoPlayer({ src, title, companyName }) {
           </div>
         </div>
       </div>
+
+      <style jsx>{`
+        @keyframes spin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+      `}</style>
     </div>
   );
 }
