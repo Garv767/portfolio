@@ -17,7 +17,6 @@ function ResumeNew({ customPdfUrl, customTitle, downloadName }) {
 
   useEffect(() => {
     if (typeof window !== "undefined") {
-      setWidth(window.innerWidth);
       if (customPdfUrl) {
         setPdfUrl(customPdfUrl);
       } else {
@@ -25,6 +24,18 @@ function ResumeNew({ customPdfUrl, customTitle, downloadName }) {
       }
     }
   }, [customPdfUrl]);
+
+  // Track viewport width so the PDF page always fits the screen (all sizes).
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onResize = () => setWidth(window.innerWidth);
+    onResize();
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  // Fit the page to the viewport with side gutters, capped on large screens.
+  const pageWidth = Math.min(Math.max(width - 32, 280), 850);
 
   const handleDocumentLoadSuccess = ({ numPages }) => {
     setNumPages(numPages);
@@ -78,7 +89,12 @@ function ResumeNew({ customPdfUrl, customTitle, downloadName }) {
               }
               className="d-flex justify-content-center"
             >
-              <Page pageNumber={1} scale={width > 786 ? 1.7 : 0.6} />
+              <Page
+                pageNumber={1}
+                width={pageWidth}
+                renderAnnotationLayer={false}
+                renderTextLayer={false}
+              />
             </Document>
           )}
         </Row>
