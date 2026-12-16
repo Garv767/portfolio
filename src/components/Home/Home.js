@@ -20,7 +20,7 @@ function Home() {
             <Col md={7} className="home-header">
               <h1 style={{ paddingBottom: 15 }} className="heading">
                 Hi There!{" "}
-                <span className="wave" role="img" aria-labelledby="wave">
+                <span className="wave" role="img" aria-label="waving hand">
                   👋🏻
                 </span>
               </h1>
@@ -30,7 +30,7 @@ function Home() {
                 <strong className="main-name"> Garv Rahut</strong>
               </h1>
 
-              <div style={{ padding: 50, textAlign: "left" }}>
+              <div className="home-type">
                 <Type />
               </div>
             </Col>
@@ -61,6 +61,7 @@ function Home() {
                   href="https://github.com/garv767"
                   target="_blank"
                   rel="noreferrer"
+                  aria-label="GitHub profile"
                   className="icon-colour  home-social-icons"
                 >
                   <AiFillGithub />
@@ -71,6 +72,7 @@ function Home() {
                   href="https://www.linkedin.com/in/garv767"
                   target="_blank"
                   rel="noreferrer"
+                  aria-label="LinkedIn profile"
                   className="icon-colour  home-social-icons"
                 >
                   <FaLinkedinIn />
@@ -81,6 +83,7 @@ function Home() {
                   href="https://www.instagram.com/garv_767"
                   target="_blank"
                   rel="noreferrer"
+                  aria-label="Instagram profile"
                   className="icon-colour home-social-icons"
                 >
                   <AiFillInstagram />
