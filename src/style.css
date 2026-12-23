@@ -12,14 +12,33 @@ html {
   );
 
   --imp-text-color: #c770f0;
+
+  scroll-behavior: smooth;
 }
 
 .purple {
   color: var(--imp-text-color) !important;
 }
 
-button:focus {
+/* Suppress Bootstrap's default focus glow only for mouse/touch focus... */
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible) {
   box-shadow: none !important;
+  outline: none !important;
+}
+
+/* ...but keep a clear, visible focus ring for keyboard users (accessibility). */
+a:focus-visible,
+button:focus-visible,
+.btn:focus-visible,
+.nav-link:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #c770f0 !important;
+  outline-offset: 2px !important;
+  border-radius: 4px;
 }
 
 /* --------- */
@@ -274,13 +293,19 @@ button:focus {
 }
 
 .heading {
-  font-size: 2.4em !important;
-  padding-left: 50px !important;
+  font-size: clamp(1.9em, 6vw, 2.4em) !important;
+  padding-left: clamp(0px, 5vw, 50px) !important;
 }
 
 .heading-name {
-  font-size: 2.5em !important;
-  padding-left: 45px !important;
+  font-size: clamp(2em, 6.5vw, 2.5em) !important;
+  padding-left: clamp(0px, 4.5vw, 45px) !important;
+}
+
+/* Hero typewriter wrapper — responsive padding (replaces inline padding:50) */
+.home-type {
+  padding: clamp(1.5rem, 5vw, 50px);
+  text-align: left;
 }
 
 .main-name {
@@ -301,7 +326,7 @@ button:focus {
   .Typewriter__wrapper {
     font-size: 1.4em !important;
     font-weight: 500 !important;
-    position: absolute !important;
+    position: relative !important;
   }
   .Typewriter__cursor {
     display: none !important;
@@ -468,14 +493,13 @@ button:focus {
   box-shadow: 0 4px 5px 3px rgba(119, 53, 136, 0.459) !important;
   color: white !important;
   background-color: transparent !important;
-  opacity: 0.9 !important;
-  transition: all 0.5s ease 0s !important;
+  transition: transform 0.3s ease, box-shadow 0.3s ease !important;
   height: 100% !important;
 }
 .project-card-view:hover {
-  transform: scale(1.02) !important;
+  transform: translateY(-5px) scale(1.02) !important;
   overflow: hidden !important;
-  box-shadow: 0 4px 4px 5px rgba(129, 72, 144, 0.561) !important;
+  box-shadow: 0 10px 22px 2px rgba(129, 72, 144, 0.561) !important;
 }
 
 .blog-card {
@@ -490,7 +514,7 @@ button:focus {
   background-color: transparent !important;
   box-shadow: 0 3px 3px 2px rgba(145, 77, 161, 0.459) !important;
   color: white !important;
-  transition: all 0.5s ease 0s !important;
+  transition: transform 0.3s ease, box-shadow 0.3s ease !important;
   height: 100% !important;
 }
 
@@ -511,7 +535,7 @@ button:focus {
 
 .card-img-top {
   padding: 20px !important;
-  opacity: 0.8 !important;
+  opacity: 1 !important;
   border-radius: 10px !important;
 }
 
@@ -532,7 +556,7 @@ button:focus {
   background-color: #6d20c5d7 !important;
   border-color: #6d20c5d7 !important;
 }
-.btn:focus {
+.btn:focus:not(:focus-visible) {
   outline: none !important;
   box-shadow: none !important;
 }
@@ -758,4 +782,26 @@ button:focus {
 }
 .fork-btn-inner::after {
   display: none !important;
+}
+
+/* --------- */
+/* Reduced motion (accessibility) */
+/* --------- */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .wave {
+    animation: none !important;
+  }
 }

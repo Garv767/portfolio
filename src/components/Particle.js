@@ -1,14 +1,41 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Particles from "react-tsparticles";
 
 function Particle() {
+  // Respect users who prefer reduced motion, and lighten the load on small screens.
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [particleCount, setParticleCount] = useState(160);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const mobileQuery = window.matchMedia("(max-width: 767px)");
+
+    const apply = () => {
+      setReducedMotion(motionQuery.matches);
+      setParticleCount(mobileQuery.matches ? 60 : 160);
+    };
+
+    apply();
+    motionQuery.addEventListener("change", apply);
+    mobileQuery.addEventListener("change", apply);
+    return () => {
+      motionQuery.removeEventListener("change", apply);
+      mobileQuery.removeEventListener("change", apply);
+    };
+  }, []);
+
+  // Users who prefer reduced motion get no animated background.
+  if (reducedMotion) return null;
+
   return (
     <Particles
       id="tsparticles"
       params={{
         particles: {
           number: {
-            value: 160,
+            value: particleCount,
             density: {
               enable: true,
               value_area: 1500,

@@ -89,6 +89,8 @@ function NavBar() {
               <Button
                 href="https://github.com/garv767/portfolio"
                 target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Star this portfolio on GitHub"
                 className="fork-btn-inner"
               >
                 <CgGitFork style={{ fontSize: "1.2em" }} />{" "}

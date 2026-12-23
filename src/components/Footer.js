@@ -24,8 +24,9 @@ function Footer() {
               <a
                 href="https://github.com/garv767"
                 style={{ color: "white" }}
-                target="_blank" 
+                target="_blank"
                 rel="noopener noreferrer"
+                aria-label="GitHub profile"
               >
                 <AiFillGithub />
               </a>
@@ -34,8 +35,9 @@ function Footer() {
               <a
                 href="https://www.linkedin.com/in/garv767/"
                 style={{ color: "white" }}
-                target="_blank" 
+                target="_blank"
                 rel="noopener noreferrer"
+                aria-label="LinkedIn profile"
               >
                 <FaLinkedinIn />
               </a>
@@ -44,8 +46,9 @@ function Footer() {
               <a
                 href="https://www.instagram.com/garv_767"
                 style={{ color: "white" }}
-                target="_blank" 
+                target="_blank"
                 rel="noopener noreferrer"
+                aria-label="Instagram profile"
               >
                 <AiFillInstagram />
               </a>

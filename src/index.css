@@ -1,14 +1,26 @@
-@import url("https://fonts.googleapis.com/css2?family=Outfit&family=PT+Mono&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=PT+Mono&display=swap");
 
 html,
 body,
 .App {
   margin: 0;
-  font-family: "PT Mono", monospace !important;
+  font-family: "Outfit", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   background-color: #140f23 !important;
   background-image: linear-gradient(to left, rgb(27 20 41), rgb(20 15 35)) !important;
   color: white;
   min-height: 100vh;
+  line-height: 1.65;
+}
+
+/* Keep the monospace character for code and the techy typewriter accent */
+code,
+pre,
+kbd,
+samp,
+.mono,
+.Typewriter__wrapper,
+.Typewriter__cursor {
+  font-family: "PT Mono", "SFMono-Regular", Menlo, Consolas, monospace !important;
 }
