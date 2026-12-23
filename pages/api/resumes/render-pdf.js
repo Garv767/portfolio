@@ -142,20 +142,22 @@ export default async function handler(req, res) {
     }
 
     const resume = resolution.match;
-    const cacheKey = `${resume.id}_${new Date(resume.updated_at).getTime()}`;
+    const updatedMs = new Date(resume.updated_at).getTime();
+    const cacheKey = `${resume.id}_${updatedMs}`;
     const safeTitle = (resume.title || "resume")
       .replace(/\.tex$/i, "")
       .replace(/[^a-zA-Z0-9_\-]/g, "_");
     const downloadFilename = `${safeTitle}.pdf`;
+    const isVersionedMatch = req.query.v && String(req.query.v) === String(updatedMs);
+    const cacheControlHeader = isVersionedMatch
+      ? "public, max-age=31536000, immutable"
+      : "no-cache, no-store, must-revalidate";
 
     // HTTP 304 If-None-Match check
     const clientEtag = req.headers["if-none-match"];
     if (clientEtag && clientEtag.replace(/^W\//, "") === `"${cacheKey}"`) {
       res.setHeader("ETag", `"${cacheKey}"`);
-      res.setHeader(
-        "Cache-Control",
-        "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800"
-      );
+      res.setHeader("Cache-Control", cacheControlHeader);
       return res.status(304).end();
     }
 
@@ -168,10 +170,7 @@ export default async function handler(req, res) {
         `inline; filename="${downloadFilename}"`
       );
       res.setHeader("ETag", `"${cacheKey}"`);
-      res.setHeader(
-        "Cache-Control",
-        "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800"
-      );
+      res.setHeader("Cache-Control", cacheControlHeader);
       return res.send(cachedBuffer);
     }
 
@@ -195,10 +194,7 @@ export default async function handler(req, res) {
       `inline; filename="${downloadFilename}"`
     );
     res.setHeader("ETag", `"${cacheKey}"`);
-    res.setHeader(
-      "Cache-Control",
-      "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800"
-    );
+    res.setHeader("Cache-Control", cacheControlHeader);
     return res.send(pdfBuffer);
   } catch (err) {
     console.error("Dynamic resume PDF serving error:", err);
