@@ -6,7 +6,9 @@ import {
   AiOutlineCheck, 
   AiOutlineArrowLeft,
   AiOutlineTag,
-  AiOutlineEdit
+  AiOutlineEdit,
+  AiOutlineShareAlt,
+  AiOutlineLink
 } from "react-icons/ai";
 import axios from "axios";
 
@@ -33,6 +35,21 @@ function ResumeStudio({ onBackToDashboard, initialResumeId }) {
   const [showMetaModal, setShowMetaModal] = useState(false);
   const [tempCompany, setTempCompany] = useState("");
   const [tempRole, setTempRole] = useState("");
+  const [copiedShareLink, setCopiedShareLink] = useState(false);
+
+  const getDirectResumeUrl = () => {
+    const safeTitle = (resumeTitle || "Garv_Rahut_Resume")
+      .replace(/\.tex$/i, "")
+      .replace(/[^a-zA-Z0-9_\-]/g, "_");
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://garv.is-a.dev";
+    return `${origin}/resumes/${encodeURIComponent(safeTitle)}.pdf`;
+  };
+
+  const handleCopyShareLink = () => {
+    navigator.clipboard.writeText(getDirectResumeUrl());
+    setCopiedShareLink(true);
+    setTimeout(() => setCopiedShareLink(false), 2000);
+  };
 
   // Resizable panel dimensions
   const [filePanelWidth, setFilePanelWidth] = useState(() => {
@@ -468,6 +485,50 @@ function ResumeStudio({ onBackToDashboard, initialResumeId }) {
               >
                 <AiOutlineThunderbolt /> AI Resume Studio
               </Button>
+
+              {currentResumeId && (
+                <ButtonGroup size="sm">
+                  <Button
+                    size="sm"
+                    variant={copiedShareLink ? "success" : "outline-light"}
+                    onClick={handleCopyShareLink}
+                    style={{
+                      fontSize: "0.82rem",
+                      padding: "5px 12px",
+                      borderColor: copiedShareLink ? "#28a745" : "rgba(255,255,255,0.25)",
+                      fontWeight: "600",
+                    }}
+                    title={`Copy direct share link: ${getDirectResumeUrl()}`}
+                  >
+                    {copiedShareLink ? (
+                      <>
+                        <AiOutlineCheck className="me-1" /> Copied!
+                      </>
+                    ) : (
+                      <>
+                        <AiOutlineShareAlt className="me-1" /> Share Link
+                      </>
+                    )}
+                  </Button>
+                  <Button
+                    as="a"
+                    href={getDirectResumeUrl()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    size="sm"
+                    variant="outline-light"
+                    style={{
+                      fontSize: "0.82rem",
+                      padding: "5px 9px",
+                      borderColor: "rgba(255,255,255,0.25)",
+                      color: "#6ec6ff",
+                    }}
+                    title="Open direct resume link"
+                  >
+                    <AiOutlineLink />
+                  </Button>
+                </ButtonGroup>
+              )}
 
               {/* When editing a template or new resume (not yet saved), show ONLY Save button */}
               {!currentResumeId ? (

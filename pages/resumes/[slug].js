@@ -242,6 +242,10 @@ export async function getServerSideProps(context) {
   const { slug } = context.params;
   const dbUrl = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL;
 
+  if (context.res) {
+    context.res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+  }
+
   try {
     const sql = neon(dbUrl);
     const resumes = await sql`
@@ -281,6 +285,7 @@ export async function getServerSideProps(context) {
     const safeTitle = (resume.title || "Garv_Rahut_Resume")
       .replace(/\.tex$/i, "")
       .replace(/[^a-zA-Z0-9_\-]/g, "_");
+    const updatedMs = new Date(resume.updated_at).getTime();
 
     return {
       props: {
@@ -289,7 +294,7 @@ export async function getServerSideProps(context) {
           id: resume.id,
           title: resume.title,
           safeTitle,
-          pdfUrl: `/api/resumes/render-pdf?filename=${encodeURIComponent(slug)}`,
+          pdfUrl: `/api/resumes/render-pdf?filename=${encodeURIComponent(slug)}&v=${updatedMs}`,
         },
       },
     };

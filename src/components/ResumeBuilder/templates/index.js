@@ -1,6 +1,6 @@
 export const JAKE_RESUME_TEMPLATE = `%-------------------------
 % Resume in Latex
-% Author : Jake Gutierrez
+% Author : Jake Gutierrez (Updated Layout)
 % Based off of: https://github.com/sb2nov/resume
 % License : MIT
 %------------------------
@@ -19,75 +19,73 @@ export const JAKE_RESUME_TEMPLATE = `%-------------------------
 \\usepackage[english]{babel}
 \\usepackage{tabularx}
 \\usepackage{fontawesome5}
+\\input{glyphtounicode}
 
 \\pagestyle{fancy}
 \\fancyhf{} % clear all header and footer fields
 \\fancyfoot{}
 \\renewcommand{\\headrulewidth}{0pt}
 \\renewcommand{\\footrulewidth}{0pt}
+\\setlength{\\footskip}{4.1pt}
 
-% Adjust margins
-\\addtolength{\\oddsidemargin}{-0.5in}
-\\addtolength{\\evensidemargin}{-0.5in}
-\\addtolength{\\textwidth}{1in}
-\\addtolength{\\topmargin}{-.5in}
-\\addtolength{\\textheight}{1.0in}
+% Margins tuned for balanced 1-page layout
+\\addtolength{\\oddsidemargin}{-0.55in}
+\\addtolength{\\evensidemargin}{-0.55in}
+\\addtolength{\\textwidth}{1.1in}
+\\addtolength{\\topmargin}{-0.68in}
+\\addtolength{\\textheight}{1.36in}
 
 \\urlstyle{same}
-
 \\raggedbottom
 \\raggedright
 \\setlength{\\tabcolsep}{0in}
 
 % Sections formatting
 \\titleformat{\\section}{
-  \\vspace{-2pt}\\scshape\\raggedright\\large
-}{}{0em}{}[\\color{black}\\titlerule \\vspace{-3pt}]
+  \\vspace{-5.5pt}\\scshape\\raggedright\\large
+}{}{0em}{}[\\color{black}\\titlerule \\vspace{-4pt}]
 
-% Ensure that generate pdf is machine readable/ATS parsable
-\\ifdefined\\pdfgentounicode
-  \\input{glyphtounicode}
-  \\pdfgentounicode=1
-\\fi
+% Ensure generated PDF is machine readable / ATS parsable
+\\pdfgentounicode=1
 
 %-------------------------
 % Custom commands
 \\newcommand{\\resumeItem}[1]{
   \\item\\small{
-    {#1 \\vspace{-2pt}}
+    {#1 \\vspace{-1pt}}
   }
 }
 
 \\newcommand{\\resumeSubheading}[4]{
   \\vspace{-1pt}\\item
-    \\begin{tabular*}{0.97\\textwidth}[t]{l@{\\extracolsep{\\fill}}r}
+    \\begin{tabular*}{1.0\\textwidth}[t]{l@{\\extracolsep{\\fill}}r}
       \\textbf{#1} & #2 \\\\
-      \\textit{\\small#3} & \\textit{\\small #4} \\\\
-    \\end{tabular*}\\vspace{-5pt}
+      \\textit{\\small #3} & \\textit{\\small #4} \\\\
+    \\end{tabular*}\\vspace{-3pt}
 }
 
 \\newcommand{\\resumeSubSubheading}[2]{
     \\vspace{-1pt}\\item
-    \\begin{tabular*}{0.97\\textwidth}{l@{\\extracolsep{\\fill}}r}
-      \\textit{\\small#1} & \\textit{\\small #2} \\\\
-    \\end{tabular*}\\vspace{-5pt}
+    \\begin{tabular*}{1.0\\textwidth}{l@{\\extracolsep{\\fill}}r}
+      \\textit{\\small #1} & \\textit{\\small #2} \\\\
+    \\end{tabular*}\\vspace{-3pt}
 }
 
 \\newcommand{\\resumeProjectHeading}[2]{
-    \\vspace{-1pt}\\item
-    \\begin{tabular*}{0.97\\textwidth}{l@{\\extracolsep{\\fill}}r}
-      \\small#1 & #2 \\\\
-    \\end{tabular*}\\vspace{-5pt}
+    \\vspace{2pt}\\item
+    \\begin{tabular*}{1.0\\textwidth}{l@{\\extracolsep{\\fill}}r}
+      \\small #1 & \\small #2 \\\\
+    \\end{tabular*}\\vspace{-2.5pt}
 }
 
 \\newcommand{\\resumeSubItem}[1]{\\resumeItem{#1}\\vspace{-4pt}}
 
 \\renewcommand\\labelitemii{$\\vcenter{\\hbox{\\tiny$\\bullet$}}$}
 
-\\newcommand{\\resumeSubHeadingListStart}{\\begin{itemize}[leftmargin=0.15in, label={}]}
-\\newcommand{\\resumeSubHeadingListEnd}{\\end{itemize}}
-\\newcommand{\\resumeItemListStart}{\\begin{itemize}}
-\\newcommand{\\resumeItemListEnd}{\\end{itemize}\\vspace{-4pt}}
+\\newcommand{\\resumeSubHeadingListStart}{\\begin{itemize}[leftmargin=0.0in, label={}, itemsep=1pt, parsep=0pt, topsep=1pt]}
+\\newcommand{\\resumeSubHeadingListEnd}{\\end{itemize}\\vspace{-2pt}}
+\\newcommand{\\resumeItemListStart}{\\begin{itemize}[leftmargin=0.17in, itemsep=1pt, parsep=0pt, topsep=1.5pt]}
+\\newcommand{\\resumeItemListEnd}{\\end{itemize}\\vspace{0.5pt}}
 
 %-------------------------------------------
 %%%%%%  RESUME STARTS HERE  %%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -95,20 +93,26 @@ export const JAKE_RESUME_TEMPLATE = `%-------------------------
 \\begin{document}
 
 \\begin{center}
-    \\textbf{\\Huge \\scshape First Last} \\\\ \\vspace{2pt}
-    \\small \\faPhone\\ +1 (555) 000-0000 $|$ \\faEnvelope\\ email@example.com $|$ 
-    \\faLinkedin\\ \\href{https://linkedin.com/in/username}{\\underline{in/username}} $|$
-    \\faGithub\\ \\href{https://github.com/username}{\\underline{github.com/username}} \\\\
-    \\vspace{2pt}
-    \\small City, State, Country
+    \\textbf{\\Huge First Last} \\\\ \\vspace{3pt}
+    \\small \\faPhone\\ +1 (555) 000-0000 $|$ \\faEnvelope\\ \\href{mailto:email@example.com}{email@example.com} $|$
+    \\faLinkedin\\ \\href{https://linkedin.com/in/username}{linkedin.com/in/username} $|$
+    \\faGithub\\ \\href{https://github.com/username}{github.com/username} $|$
+    \\faGlobe\\ \\href{https://example.com}{example.com}
 \\end{center}
+\\vspace{-2pt}
 
 %-----------EDUCATION-----------
 \\section{Education}
   \\resumeSubHeadingListStart
     \\resumeSubheading
       {University Name}{City, State}
-      {Degree in Major; \\textbf{CGPA / GPA: X.X}}{Month Year -- Month Year}
+      {B.Tech in Computer Science and Engineering; \\textbf{CGPA: X.X / 10.0}}{Expected May 2028}
+    \\resumeSubheading
+      {Senior Secondary School (CBSE)}{City, State}
+      {Class XII (Senior Secondary); \\textbf{Score: XX.X\\%}}{2024}
+    \\resumeSubheading
+      {Secondary School (CBSE)}{City, State}
+      {Class X (Secondary); \\textbf{Score: XX.X\\%}}{2022}
   \\resumeSubHeadingListEnd
 
 %-----------EXPERIENCE-----------
@@ -116,12 +120,12 @@ export const JAKE_RESUME_TEMPLATE = `%-------------------------
   \\resumeSubHeadingListStart
 
     \\resumeSubheading
-      {Company Name}{City, State}
-      {Job Title / Role}{Month Year -- Month Year}
+      {Company Name}{City, State (Hybrid)}
+      {Software Engineering Intern}{Month Year -- Present}
       \\resumeItemListStart
-        \\resumeItem{Engineered robust backend features and data models to optimize software performance and latency by X\\%.}
-        \\resumeItem{Designed and implemented intuitive user interfaces and internal dashboards to streamline business operations.}
-        \\resumeItem{Collaborated with cross-functional teams to deliver scalable, reliable software components adhering to agile methodologies.}
+        \\resumeItem{Designed and shipped a client-side SDK with REST API ingestion, JWT authentication, and end-to-end API testing to secure endpoints and streamline onboarding.}
+        \\resumeItem{Built a B2B client dashboard and internal admin dashboard using React and React Query, authoring automated unit tests in Jest across the SDLC.}
+        \\resumeItem{Engineered modular application architectures and conducted impact analysis to evaluate technical trade-offs and align deliverables with business requirements.}
       \\resumeItemListEnd
 
   \\resumeSubHeadingListEnd
@@ -129,9 +133,10 @@ export const JAKE_RESUME_TEMPLATE = `%-------------------------
 %-----------PROJECTS-----------
 \\section{Projects}
     \\resumeSubHeadingListStart
-      
+
+      \\vspace{-2pt}
       \\resumeProjectHeading
-          {\\textbf{Project Name} $|$ \\emph{Tech Stack, Languages, Libraries} $|$ \\faGithub\\ \\href{https://github.com/username/repo}{\\textbf{GitHub}}}{Month Year -- Month Year}
+          {\\href{https://example.com}{\\textbf{Project Name} {\\scriptsize\\faExternalLink*}} $|$ \\emph{Python, FastAPI, Go, PostgreSQL} $|$ \\faGithub\\ \\href{https://github.com/username/repo}{\\textbf{GitHub}}}{Month Year -- Present}
           \\resumeItemListStart
             \\resumeItem{Architected a scalable full-stack system utilizing modern frameworks, reducing query latency by X\\%.}
             \\resumeItem{Integrated automated REST APIs and backend microservices with rigorous test coverage to ensure high availability.}
@@ -139,27 +144,23 @@ export const JAKE_RESUME_TEMPLATE = `%-------------------------
 
     \\resumeSubHeadingListEnd
 
-%-----------SKILLS & ATTRIBUTES-----------
-\\section{Skills}
- \\begin{itemize}[leftmargin=0.15in, label={}]
+%-----------TECHNICAL SKILLS-----------
+\\section{Technical Skills}
+ \\begin{itemize}[leftmargin=0.0in, label={}, itemsep=0pt, parsep=0pt, topsep=2pt]
     \\small{\\item{
-     \\textbf{Core Technologies}{: Languages (e.g. Java, Python, Go, C/C++, JavaScript, SQL)}
-     \\vspace{2pt} \\\\
-     \\textbf{Frameworks \\& Tools}{: React, Next.js, Node.js, FastAPI, PostgreSQL, Git, GitHub}
-     \\vspace{2pt} \\\\
-     \\textbf{Engineering Competencies}{: Application Design, Database Modeling, API Integration, Unit Testing, Performance Tuning}
-     \\vspace{2pt} \\\\
-     \\textbf{Languages}{: Spoken Languages (e.g. English, Native Language)}
+     \\textbf{Languages}: Python, SQL, Go, Java, C/C++, TypeScript, JavaScript, Bash \\\\[2.5pt]
+     \\textbf{Frameworks \\& Tools}: React, Next.js, Node.js, FastAPI, PostgreSQL, Redis, Docker, Git, Linux \\\\[2.5pt]
+     \\textbf{Engineering Competencies}: Application Design, Database Modeling, REST APIs, Unit Testing (Jest), Performance Tuning
     }}
  \\end{itemize}
+\\vspace{-1pt}
 
-%-----------ACHIEVEMENTS-----------
-\\section{Achievements}
-  \\begin{itemize}[leftmargin=0.15in, label={}]
-    \\small{\\item{
-     \\textbf{Honor / Competition 1}{: Shortlisted to final round from 600+ teams for competitive proposal.} \\\\
-     \\textbf{Award / Recognition 2}{: Selected for presentation round to pitch innovative technology solution.}
-    }}
+%-----------CERTIFICATIONS, HONORS & LEADERSHIP-----------
+\\section{Certifications, Honors \\& Leadership}
+  \\begin{itemize}[leftmargin=0.0in, label={}, itemsep=3pt, parsep=0pt, topsep=2pt]
+    \\small{\\item{\\href{https://example.com/cert}{\\textbf{Certification Title} {\\scriptsize\\faExternalLink*}} (Year): Brief description of covered technologies and competencies.}}
+    \\small{\\item{\\textbf{Competition / Honor} (Year): Shortlisted among top teams for competitive technical proposal.}}
+    \\small{\\item{\\textbf{Leadership Role -- Organization} (Month Year -- Present): Directed cross-functional engineering initiatives and CI/CD operations.}}
   \\end{itemize}
 
 %-------------------------------------------
